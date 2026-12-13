@@ -28,12 +28,12 @@ Code is written and checked by reading. Nothing is run during implementation (th
 
 ## 4. Training pipeline (`feat-training_pipeline`)
 
-- [ ] 4.1 Create the `feat-training_pipeline` worktree from an up-to-date `dev`
-- [ ] 4.2 Add `components/training/code/train.py`, `components/training/training.yaml` and `.amlignore` (TF-IDF + Logistic Regression Pipeline, MLflow params, `model.joblib` + `metadata.json`); verify with the component self-check
-- [ ] 4.3 Add `components/evaluation/code/quality_gate.py` and `tests/test_quality_gate.py` (pass, below threshold, regression beyond tolerance, first model)
-- [ ] 4.4 Add `components/evaluation/code/evaluate.py`, `components/evaluation/evaluation.yaml` and `.amlignore` (metrics, confusion matrix, report, `metrics.json`, approved model copy, exit 1 on gate failure); verify with the component self-check
-- [ ] 4.5 Add `ai-pipeline.yaml` (lab12 structure: dataprep → data_split → training → evaluation → register with `register_model` 0.0.21, raw data pinned to version 1, outputs `clean_data`, `model`, `evaluation` and `registration_details`); verify that every `${{parent...}}` reference matches a component input or output
-- [ ] 4.6 Run the pre-push check, merge `feat-training_pipeline` into `dev`, push, and remove the worktree
+- [x] 4.1 Create the `feat-training_pipeline` worktree from an up-to-date `dev`
+- [x] 4.2 Add `components/training/code/train.py`, `components/training/training.yaml` and `.amlignore` (TF-IDF + Logistic Regression Pipeline, MLflow params, `model.joblib` + `metadata.json`); verify with the component self-check
+- [x] 4.3 Add `components/evaluation/code/quality_gate.py` and `tests/test_quality_gate.py` (pass, below threshold, regression beyond tolerance, first model)
+- [x] 4.4 Add `components/evaluation/code/evaluate.py`, `components/evaluation/evaluation.yaml` and `.amlignore` (metrics, confusion matrix, report, `metrics.json`, approved model copy, exit 1 on gate failure); verify with the component self-check
+- [x] 4.5 Add `ai-pipeline.yaml` (lab12 structure: dataprep → data_split → training → evaluation → register with `register_model` 0.0.21, raw data pinned to version 1, outputs `clean_data`, `model`, `evaluation` and `registration_details`); verify that every `${{parent...}}` reference matches a component input or output
+- [x] 4.6 Run the pre-push check, merge `feat-training_pipeline` into `dev`, push, and remove the worktree
 
 ## 5. Prediction API (`feat-prediction_api`)
 
