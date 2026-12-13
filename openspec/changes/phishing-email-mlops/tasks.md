@@ -37,12 +37,12 @@ Code is written and checked by reading. Nothing is run during implementation (th
 
 ## 5. Prediction API (`feat-prediction_api`)
 
-- [ ] 5.1 Create the `feat-prediction_api` worktree from an up-to-date `dev`
-- [ ] 5.2 Add `api/VERSION` (`1.0.0`), `api/requirements.txt`, `api/app/schemas.py` and `api/app/model_loader.py`
-- [ ] 5.3 Add `api/app/main.py` (`/predict`, `/predict/batch`, `/health`, `/version`, a JSON prediction log without text, `THRESHOLD` / `LOG_LEVEL` from the environment)
-- [ ] 5.4 Add `tests/conftest.py` (a tiny real Pipeline fixture) and `tests/test_api.py` covering every API spec scenario
-- [ ] 5.5 Add `scripts/smoke_test.py` (starts or targets a container and checks `/health`, `/version` and `/predict`)
-- [ ] 5.6 Run the pre-push check, merge `feat-prediction_api` into `dev`, push, and remove the worktree
+- [x] 5.1 Create the `feat-prediction_api` worktree from an up-to-date `dev`
+- [x] 5.2 Add `api/VERSION` (`1.0.0`), `api/requirements.txt`, `api/app/schemas.py` and `api/app/model_loader.py`
+- [x] 5.3 Add `api/app/main.py` (`/predict`, `/predict/batch`, `/health`, `/version`, a JSON prediction log without text, `THRESHOLD` / `LOG_LEVEL` from the environment)
+- [x] 5.4 Add `tests/conftest.py` (a tiny real Pipeline fixture) and `tests/test_api.py` covering every API spec scenario
+- [x] 5.5 Add `scripts/smoke_test.py` (starts or targets a container and checks `/health`, `/version` and `/predict`)
+- [x] 5.6 Run the pre-push check, merge `feat-prediction_api` into `dev`, push, and remove the worktree
 
 ## 6. Docker image (`feat-docker_image`)
 
