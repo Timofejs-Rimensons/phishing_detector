@@ -46,9 +46,9 @@ Code is written and checked by reading. Nothing is run during implementation (th
 
 ## 6. Docker image (`feat-docker_image`)
 
-- [ ] 6.1 Create the `feat-docker_image` worktree from an up-to-date `dev`
-- [ ] 6.2 Add `api/Dockerfile` (python:3.11-slim, copies `cleaning.py`, the app, `VERSION` and the model; build args `GIT_SHA`, `MODEL_VERSION` and `DATA_VERSION`; UID 10001; port 8000); verify that every `COPY` source is allowed by `.dockerignore`
-- [ ] 6.3 Run the pre-push check, merge `feat-docker_image` into `dev`, push, and remove the worktree
+- [x] 6.1 Create the `feat-docker_image` worktree from an up-to-date `dev`
+- [x] 6.2 Add `api/Dockerfile` (python:3.11-slim, copies `cleaning.py`, the app, `VERSION` and the model; build args `GIT_SHA`, `MODEL_VERSION` and `DATA_VERSION`; UID 10001; port 8000); verify that every `COPY` source is allowed by `.dockerignore`
+- [x] 6.3 Run the pre-push check, merge `feat-docker_image` into `dev`, push, and remove the worktree
 
 ## 7. Kubernetes deployment (`feat-k8s_deployment`)
 
