@@ -70,7 +70,7 @@ Code is written and checked by reading. Nothing is run during implementation (th
 - [x] 9.1 Create the `feat-report` worktree from an up-to-date `dev`
 - [x] 9.2 Add `report/report.md` (sections for every rubric criterion with screenshot placeholders) and `report/screenshots/.gitkeep`
 - [x] 9.3 Run the pre-push check, merge `feat-report` into `dev`, push, and remove the worktree
-- [ ] 9.4 On `dev`, write `README.md` (architecture, step-by-step setup for Azure ML, data, Kubernetes, GitHub CI/CD and the self-hosted runner, the variables table, the data v2 update, the hand-in zip) and push
+- [x] 9.4 On `dev`, write `README.md` (architecture, step-by-step setup for Azure ML, data, Kubernetes, GitHub CI/CD and the self-hosted runner, the variables table, the data v2 update, the hand-in zip) and push
 
 ## 10. Setup and end-to-end verification (run by the user, following the README)
 
