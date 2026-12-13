@@ -1,0 +1,409 @@
+name: mlops
+
+on:
+  push:
+    branches:
+      - dev
+      - "feat-*"
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      force_train:
+        description: Train a new model even if no training files changed
+        type: boolean
+        default: false
+      skip_deploy:
+        description: Build and push the image but do not deploy it
+        type: boolean
+        default: false
+      min_f1:
+        description: Minimum test F1 for the quality gate
+        type: string
+        default: "0.9"
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: mlops-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  MODEL_NAME: phishing-email-clf
+  RAW_DATA_NAME: phishing-emails-raw
+  CLEAN_DATA_NAME: phishing-emails-clean
+  PYTHON_VERSION: "3.11"
+
+jobs:
+  changes:
+    name: Decide stages
+    runs-on: ubuntu-latest
+    outputs:
+      full: ${{ steps.decide.outputs.full }}
+      train: ${{ steps.decide.outputs.train }}
+      api: ${{ steps.decide.outputs.api }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dorny/paths-filter@v3
+        id: filter
+        if: github.event_name == 'push' && github.ref_name == 'dev'
+        with:
+          filters: |
+            train:
+              - 'ai-pipeline.yaml'
+              - 'components/**'
+              - 'environments/**'
+              - 'computes/**'
+            api:
+              - 'api/**'
+              - 'components/dataprep/code/cleaning.py'
+              - 'k8s/**'
+              - 'scripts/deploy_k8s.ps1'
+
+      - id: decide
+        name: Decide which stages run
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref_name }}
+          FILTER_TRAIN: ${{ steps.filter.outputs.train }}
+          FILTER_API: ${{ steps.filter.outputs.api }}
+          FORCE_TRAIN: ${{ inputs.force_train }}
+          MLOPS_ENABLED: ${{ vars.MLOPS_ENABLED }}
+          DEPLOY_ENABLED: ${{ vars.DEPLOY_ENABLED }}
+        run: |
+          full=false; train=false; api=false
+          case "$EVENT" in
+            push)
+              if [ "$REF" = "dev" ]; then
+                full=true; train="${FILTER_TRAIN:-false}"; api="${FILTER_API:-false}"
+                reason="Push to dev: train=$train (pipeline, component, environment or compute files changed), api=$api (API or Kubernetes files changed)"
+              else
+                reason="Push to feature branch $REF: unit tests only"
+              fi ;;
+            workflow_dispatch)
+              full=true; train="${FORCE_TRAIN:-false}"
+              reason="Manual run: force_train=$train; build or reuse the image of the current model and deploy it" ;;
+            schedule)
+              full=true
+              reason="Weekly run: train only if a newer raw data version exists" ;;
+            *)
+              reason="Event $EVENT: unit tests only" ;;
+          esac
+          {
+            echo "full=$full"
+            echo "train=$train"
+            echo "api=$api"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "## Stage decisions"
+            echo "- Event: \`$EVENT\` on \`$REF\`"
+            echo "- $reason"
+            echo "- Cloud stages enabled (\`MLOPS_ENABLED\`): \`${MLOPS_ENABLED:-false}\`"
+            echo "- Deploy enabled (\`DEPLOY_ENABLED\`): \`${DEPLOY_ENABLED:-false}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  test:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - run: pip install -r requirements-dev.txt
+
+      - run: pytest -q
+
+  new_data:
+    name: Check for new data
+    needs: [changes, test]
+    if: github.event_name == 'schedule' && vars.MLOPS_ENABLED == 'true'
+    runs-on: ${{ vars.AZURE_RUNNER == 'self-hosted' && fromJSON('["self-hosted","windows"]') || 'ubuntu-latest' }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      AML: --resource-group ${{ vars.AML_RESOURCE_GROUP }} --workspace-name ${{ vars.AML_WORKSPACE }}
+    outputs:
+      train: ${{ steps.check.outputs.train }}
+      data_version: ${{ steps.check.outputs.data_version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - uses: azure/login@v2
+        if: vars.AZURE_RUNNER != 'self-hosted'
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - run: az extension add --name ml --upgrade --yes
+
+      - id: check
+        name: Compare the newest raw data with the production model
+        run: |
+          az ml data list --name "$RAW_DATA_NAME" $AML -o json > data_versions.json
+          model_data_version=$(az ml model show --name "$MODEL_NAME" --label latest $AML --query tags.data_version -o tsv 2>/dev/null || true)
+          python scripts/check_new_data.py compare --data_versions_json data_versions.json --model_data_version "$model_data_version" | tee decision.txt
+          cat decision.txt >> "$GITHUB_OUTPUT"
+          {
+            echo "## New data check"
+            echo "- Production model trained on data version: \`${model_data_version:-none}\`"
+            echo "- Decision: \`$(tr '\n' ' ' < decision.txt)\`"
+            if grep -q "train=false" decision.txt; then echo "- No new data found, training, build and deploy are skipped"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  train:
+    name: Train on Azure ML
+    needs: [changes, test, new_data]
+    if: >-
+      !cancelled() && needs.test.result == 'success' && vars.MLOPS_ENABLED == 'true' &&
+      (needs.changes.outputs.train == 'true' || needs.new_data.outputs.train == 'true')
+    runs-on: ${{ vars.AZURE_RUNNER == 'self-hosted' && fromJSON('["self-hosted","windows"]') || 'ubuntu-latest' }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      AML: --resource-group ${{ vars.AML_RESOURCE_GROUP }} --workspace-name ${{ vars.AML_WORKSPACE }}
+      AML_COMPUTE: ${{ vars.AML_COMPUTE }}
+    outputs:
+      model_version: ${{ steps.register.outputs.model_version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - uses: azure/login@v2
+        if: vars.AZURE_RUNNER != 'self-hosted'
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - run: az extension add --name ml --upgrade --yes
+
+      - id: inputs
+        name: Resolve the data version and the production F1
+        env:
+          SCHEDULED_DATA_VERSION: ${{ needs.new_data.outputs.data_version }}
+          MIN_F1: ${{ inputs.min_f1 || '0.9' }}
+        run: |
+          pinned=$(python scripts/check_new_data.py pipeline-version --pipeline ai-pipeline.yaml)
+          data_version="${SCHEDULED_DATA_VERSION:-$pinned}"
+          baseline=$(az ml model show --name "$MODEL_NAME" --label latest $AML --query tags.f1 -o tsv 2>/dev/null || true)
+          [[ "$baseline" =~ ^[0-9]+(\.[0-9]+)?$ ]] || baseline=0.0
+          {
+            echo "data_version=$data_version"
+            echo "baseline_f1=$baseline"
+            echo "min_f1=$MIN_F1"
+          } >> "$GITHUB_OUTPUT"
+          echo "Data version $data_version (pinned $pinned), production F1 $baseline, minimum F1 $MIN_F1"
+
+      - name: Start the compute instance if it is stopped
+        run: |
+          state=$(az ml compute show --name "$AML_COMPUTE" $AML --query state -o tsv 2>/dev/null || true)
+          echo "Compute $AML_COMPUTE state: ${state:-n/a}"
+          if [ "$state" = "Stopped" ]; then
+            az ml compute start --name "$AML_COMPUTE" $AML
+          fi
+
+      - id: job
+        name: Run the Azure ML pipeline
+        env:
+          DATA_VERSION: ${{ steps.inputs.outputs.data_version }}
+          BASELINE_F1: ${{ steps.inputs.outputs.baseline_f1 }}
+          MIN_F1: ${{ steps.inputs.outputs.min_f1 }}
+        run: |
+          job_name="phishing-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          echo "name=$job_name" >> "$GITHUB_OUTPUT"
+          az ml job create --file ai-pipeline.yaml $AML --name "$job_name" \
+            --set settings.default_compute="azureml:$AML_COMPUTE" \
+                  jobs.dataprep.inputs.data.path="azureml:$RAW_DATA_NAME:$DATA_VERSION" \
+                  inputs.min_f1="$MIN_F1" \
+                  inputs.baseline_f1="$BASELINE_F1" \
+            --query name -o tsv
+          az ml job stream --name "$job_name" $AML || true
+          status=$(az ml job show --name "$job_name" $AML --query status -o tsv)
+          studio=$(az ml job show --name "$job_name" $AML --query services.Studio.endpoint -o tsv 2>/dev/null || true)
+          {
+            echo "## Azure ML pipeline"
+            echo "- Job: \`$job_name\`, status **$status**"
+            echo "- Data: \`$RAW_DATA_NAME:$DATA_VERSION\`, minimum F1 \`$MIN_F1\`, production F1 \`$BASELINE_F1\`"
+            if [ -n "$studio" ]; then echo "- [Open the job in Azure ML Studio]($studio)"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" != "Completed" ]; then
+            echo "- The pipeline did not complete. If the evaluation step failed, the quality gate rejected the model: nothing was registered or deployed." >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Pipeline job $job_name ended with status $status (see the evaluation step logs in Azure ML Studio)"
+            exit 1
+          fi
+
+      - id: register
+        name: Register the transformed data and tag the model
+        env:
+          JOB_NAME: ${{ steps.job.outputs.name }}
+          DATA_VERSION: ${{ steps.inputs.outputs.data_version }}
+        run: |
+          az ml job download --name "$JOB_NAME" --output-name evaluation --download-path eval_out $AML
+          metrics_file=$(python -c "import glob; print(next(iter(glob.glob('eval_out/**/metrics.json', recursive=True)), ''))")
+          if [ -z "$metrics_file" ]; then echo "::error::metrics.json not found in the evaluation output"; exit 1; fi
+          cat "$metrics_file"
+          f1=$(python -c "import json, sys; print(round(json.load(open(sys.argv[1]))['test_f1'], 4))" "$metrics_file")
+
+          if ! az ml data show --name "$CLEAN_DATA_NAME" --version "$DATA_VERSION" $AML > /dev/null 2>&1; then
+            az ml data create --name "$CLEAN_DATA_NAME" --version "$DATA_VERSION" --type uri_folder \
+              --path "azureml://jobs/$JOB_NAME/outputs/clean_data" $AML
+          fi
+
+          model_version=$(az ml model show --name "$MODEL_NAME" --label latest $AML --query version -o tsv)
+          az ml model update --name "$MODEL_NAME" --version "$model_version" $AML \
+            --set tags.git_sha="$GITHUB_SHA" tags.data_version="$DATA_VERSION" tags.f1="$f1" tags.job_name="$JOB_NAME" > /dev/null
+          echo "model_version=$model_version" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Model registry"
+            echo "- Registered \`$MODEL_NAME:$model_version\` with test F1 **$f1**"
+            echo "- Tags: \`git_sha=$GITHUB_SHA\`, \`data_version=$DATA_VERSION\`, \`job_name=$JOB_NAME\`"
+            echo "- Transformed data: \`$CLEAN_DATA_NAME:$DATA_VERSION\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    name: Build and push the API image
+    needs: [changes, test, train]
+    if: >-
+      !cancelled() && needs.test.result == 'success' && vars.MLOPS_ENABLED == 'true' &&
+      needs.changes.outputs.full == 'true' &&
+      (needs.train.result == 'success' ||
+       (needs.train.result == 'skipped' && (needs.changes.outputs.api == 'true' || github.event_name == 'workflow_dispatch')))
+    runs-on: ${{ vars.AZURE_RUNNER == 'self-hosted' && fromJSON('["self-hosted","windows"]') || 'ubuntu-latest' }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      AML: --resource-group ${{ vars.AML_RESOURCE_GROUP }} --workspace-name ${{ vars.AML_WORKSPACE }}
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
+      model_version: ${{ steps.meta.outputs.model_version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - uses: azure/login@v2
+        if: vars.AZURE_RUNNER != 'self-hosted'
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - run: az extension add --name ml --upgrade --yes
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: meta
+        name: Resolve the model version and the image tag
+        env:
+          NEW_MODEL_VERSION: ${{ needs.train.outputs.model_version }}
+          API_CHANGED: ${{ needs.changes.outputs.api }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          model_version="$NEW_MODEL_VERSION"
+          if [ -z "$model_version" ]; then
+            model_version=$(az ml model show --name "$MODEL_NAME" --label latest $AML --query version -o tsv)
+          fi
+          data_version=$(az ml model show --name "$MODEL_NAME" --version "$model_version" $AML --query tags.data_version -o tsv)
+          api_version=$(tr -d '[:space:]' < api/VERSION)
+          owner=$(echo "$OWNER" | tr '[:upper:]' '[:lower:]')
+          image="ghcr.io/$owner/phishing-api:${api_version}-m${model_version}"
+          {
+            echo "model_version=$model_version"
+            echo "data_version=$data_version"
+            echo "image=$image"
+          } >> "$GITHUB_OUTPUT"
+
+          if docker manifest inspect "$image" > /dev/null 2>&1; then
+            if [ "$API_CHANGED" = "true" ]; then
+              echo "::error::$image already exists but the API code changed. Bump api/VERSION so the new image gets its own tag."
+              exit 1
+            fi
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "## Image" >> "$GITHUB_STEP_SUMMARY"
+            echo "- \`$image\` already exists and the API code did not change: reusing it" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download the registered model
+        if: steps.meta.outputs.exists == 'false'
+        env:
+          MODEL_VERSION: ${{ steps.meta.outputs.model_version }}
+        run: |
+          rm -rf model_download api/model
+          az ml model download --name "$MODEL_NAME" --version "$MODEL_VERSION" --download-path model_download $AML
+          model_file=$(python -c "import glob; print(next(iter(glob.glob('model_download/**/model.joblib', recursive=True)), ''))")
+          if [ -z "$model_file" ]; then echo "::error::model.joblib not found in the downloaded model"; exit 1; fi
+          mkdir -p api/model
+          cp "$(dirname "$model_file")"/* api/model/
+          ls -l api/model
+
+      - name: Build the image
+        if: steps.meta.outputs.exists == 'false'
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}
+          MODEL_VERSION: ${{ steps.meta.outputs.model_version }}
+          DATA_VERSION: ${{ steps.meta.outputs.data_version }}
+        run: |
+          docker build -f api/Dockerfile \
+            --build-arg GIT_SHA="$GITHUB_SHA" \
+            --build-arg MODEL_VERSION="$MODEL_VERSION" \
+            --build-arg DATA_VERSION="$DATA_VERSION" \
+            --label org.opencontainers.image.source="https://github.com/${{ github.repository }}" \
+            -t "$IMAGE" .
+
+      - name: Smoke test the image
+        if: steps.meta.outputs.exists == 'false'
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}
+          MODEL_VERSION: ${{ steps.meta.outputs.model_version }}
+        run: python scripts/smoke_test.py --image "$IMAGE" --expected_model_version "$MODEL_VERSION"
+
+      - name: Push the image
+        if: steps.meta.outputs.exists == 'false'
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}
+        run: |
+          docker push "$IMAGE"
+          echo "## Image" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Pushed \`$IMAGE\`" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: Deploy to local Kubernetes
+    needs: [build]
+    if: >-
+      !cancelled() && needs.build.result == 'success' && vars.DEPLOY_ENABLED == 'true' &&
+      inputs.skip_deploy != true
+    runs-on: [self-hosted, windows]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy with rollout check and automatic rollback
+        shell: powershell
+        env:
+          IMAGE: ${{ needs.build.outputs.image }}
+          MODEL_VERSION: ${{ needs.build.outputs.model_version }}
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\deploy_k8s.ps1 -Image $env:IMAGE -ExpectedModelVersion $env:MODEL_VERSION
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "## Deployment"
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "- Docker Desktop Kubernetes now serves ``$env:IMAGE`` (model version $env:MODEL_VERSION) at http://localhost:8080"
