@@ -63,13 +63,13 @@ Code is written and checked by reading. Nothing is run during implementation (th
 - [x] 8.2 Add `scripts/check_new_data.py` (reads the pinned data version from `ai-pipeline.yaml`, compares the newest asset version with the model's data version) and `tests/test_check_new_data.py`
 - [x] 8.3 Add `.github/workflows/mlops.yml` with jobs `changes`, `test`, `new_data`, `train`, `build` and `deploy`, setup gates (`MLOPS_ENABLED`, `DEPLOY_ENABLED`, `AZURE_RUNNER`, `AML_*` variables) and run summaries; verify by reading that every `needs.*.outputs.*` reference exists and that `feat-*` pushes only reach `test`
 - [x] 8.4 Add `scripts/setup_github.ps1` (creates the service principal into `AZURE_CREDENTIALS` and sets the repository variables with `gh`)
-- [ ] 8.5 Run the pre-push check, merge `feat-cicd_automation` into `dev`, push, remove the worktree, and check that the `test` job of the `dev` push passed (`gh run list`)
+- [x] 8.5 Run the pre-push check, merge `feat-cicd_automation` into `dev`, push, remove the worktree, and check that the `test` job of the `dev` push passed (`gh run list`)
 
 ## 9. Report and README (`feat-report`, README on `dev`)
 
-- [ ] 9.1 Create the `feat-report` worktree from an up-to-date `dev`
-- [ ] 9.2 Add `report/report.md` (sections for every rubric criterion with screenshot placeholders) and `report/screenshots/.gitkeep`
-- [ ] 9.3 Run the pre-push check, merge `feat-report` into `dev`, push, and remove the worktree
+- [x] 9.1 Create the `feat-report` worktree from an up-to-date `dev`
+- [x] 9.2 Add `report/report.md` (sections for every rubric criterion with screenshot placeholders) and `report/screenshots/.gitkeep`
+- [x] 9.3 Run the pre-push check, merge `feat-report` into `dev`, push, and remove the worktree
 - [ ] 9.4 On `dev`, write `README.md` (architecture, step-by-step setup for Azure ML, data, Kubernetes, GitHub CI/CD and the self-hosted runner, the variables table, the data v2 update, the hand-in zip) and push
 
 ## 10. Setup and end-to-end verification (run by the user, following the README)
