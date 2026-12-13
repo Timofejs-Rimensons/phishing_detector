@@ -19,12 +19,12 @@ Code is written and checked by reading. Nothing is run during implementation (th
 
 ## 3. Data preparation components (`feat-data_preparation`)
 
-- [ ] 3.1 Create the `feat-data_preparation` worktree from an up-to-date `dev`
-- [ ] 3.2 Add `components/dataprep/code/cleaning.py` (`clean_text`) and `tests/test_cleaning.py` (URL inside and outside tags, email, HTML, case and whitespace, idempotence, non-string input)
-- [ ] 3.3 Add `components/dataprep/code/prepare.py` (label mapping, cleaning, dropping empty and duplicate rows, stats) and `tests/test_prepare.py`
-- [ ] 3.4 Add `components/dataprep/code/dataprep.py`, `components/dataprep/dataprep.yaml` and `.amlignore`; verify with the aml-component-yaml self-check (every `${{...}}` declared and used)
-- [ ] 3.5 Add `components/data_split/code/traintestsplit.py`, `components/data_split/data_split.yaml` and `.amlignore` (stratified split, percentage input, seed 42); verify with the same self-check
-- [ ] 3.6 Run the pre-push check, merge `feat-data_preparation` into `dev`, push, and remove the worktree
+- [x] 3.1 Create the `feat-data_preparation` worktree from an up-to-date `dev`
+- [x] 3.2 Add `components/dataprep/code/cleaning.py` (`clean_text`) and `tests/test_cleaning.py` (URL inside and outside tags, email, HTML, case and whitespace, idempotence, non-string input)
+- [x] 3.3 Add `components/dataprep/code/prepare.py` (label mapping, cleaning, dropping empty and duplicate rows, stats) and `tests/test_prepare.py`
+- [x] 3.4 Add `components/dataprep/code/dataprep.py`, `components/dataprep/dataprep.yaml` and `.amlignore`; verify with the aml-component-yaml self-check (every `${{...}}` declared and used)
+- [x] 3.5 Add `components/data_split/code/traintestsplit.py`, `components/data_split/data_split.yaml` and `.amlignore` (stratified split, percentage input, seed 42); verify with the same self-check
+- [x] 3.6 Run the pre-push check, merge `feat-data_preparation` into `dev`, push, and remove the worktree
 
 ## 4. Training pipeline (`feat-training_pipeline`)
 
