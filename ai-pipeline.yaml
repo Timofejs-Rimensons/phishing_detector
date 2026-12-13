@@ -1,0 +1,72 @@
+$schema: https://azuremlschemas.azureedge.net/latest/pipelineJob.schema.json
+type: pipeline
+name: phishing-detection-cli
+display_name: Phishing Email Detection
+experiment_name: phishing-detection
+
+inputs:
+  train_test_split_percentage: 20
+  min_f1: 0.9
+  baseline_f1: 0.0
+  tolerance: 0.01
+
+outputs:
+  clean_data:
+    mode: upload
+  model:
+    mode: upload
+  evaluation:
+    mode: upload
+  registration_details:
+    mode: upload
+
+settings:
+  default_compute: azureml:phishing-compute-timofejs
+
+jobs:
+  dataprep:
+    type: command
+    component: ./components/dataprep/dataprep.yaml
+    inputs:
+      data:
+        type: uri_file
+        path: azureml:phishing-emails-raw:1
+    outputs:
+      output_data: ${{parent.outputs.clean_data}}
+
+  data_split:
+    type: command
+    component: ./components/data_split/data_split.yaml
+    inputs:
+      data: ${{parent.jobs.dataprep.outputs.output_data}}
+      train_test_split_percentage: ${{parent.inputs.train_test_split_percentage}}
+
+  training:
+    type: command
+    component: ./components/training/training.yaml
+    inputs:
+      training_data: ${{parent.jobs.data_split.outputs.training_data}}
+    outputs:
+      model_folder: ${{parent.outputs.model}}
+
+  evaluation:
+    type: command
+    component: ./components/evaluation/evaluation.yaml
+    inputs:
+      model_folder: ${{parent.jobs.training.outputs.model_folder}}
+      testing_data: ${{parent.jobs.data_split.outputs.testing_data}}
+      min_f1: ${{parent.inputs.min_f1}}
+      baseline_f1: ${{parent.inputs.baseline_f1}}
+      tolerance: ${{parent.inputs.tolerance}}
+    outputs:
+      evaluation_output: ${{parent.outputs.evaluation}}
+
+  register:
+    type: command
+    component: azureml://registries/azureml/components/register_model/versions/0.0.21
+    inputs:
+      model_name: phishing-email-clf
+      model_type: custom_model
+      model_path: ${{parent.jobs.evaluation.outputs.approved_model}}
+    outputs:
+      registration_details_folder: ${{ parent.outputs.registration_details }}
