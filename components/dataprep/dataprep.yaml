@@ -1,0 +1,46 @@
+$schema: https://azuremlschemas.azureedge.net/latest/commandComponent.schema.json
+version: 0.1.0
+name: phishing_dataprep_cli
+display_name: phishing_dataprep
+description: Cleans the raw email text, maps the labels to 0 and 1 and removes empty and duplicate emails
+
+is_deterministic: true
+type: command
+environment: azureml:aml-phishing-preprocessing-cli:0.1.0
+resources:
+  instance_count: 1
+
+code: ./code
+command: 'python dataprep.py
+          --data ${{inputs.data}}
+          --output_data ${{outputs.output_data}}
+          --text_column "${{inputs.text_column}}"
+          --label_column "${{inputs.label_column}}"
+          --positive_label "${{inputs.positive_label}}"
+          --negative_label "${{inputs.negative_label}}"'
+
+inputs:
+  data:
+    type: uri_file
+    optional: false
+  text_column:
+    type: string
+    optional: false
+    default: Email Text
+  label_column:
+    type: string
+    optional: false
+    default: Email Type
+  positive_label:
+    type: string
+    optional: false
+    default: Phishing Email
+  negative_label:
+    type: string
+    optional: false
+    default: Safe Email
+
+outputs:
+  output_data:
+    type: uri_folder
+    mode: rw_mount
