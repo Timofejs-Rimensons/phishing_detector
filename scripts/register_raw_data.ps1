@@ -16,10 +16,17 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+function Test-Az {
+    $ErrorActionPreference = "Continue"
+    & az @args *> $null
+    return $LASTEXITCODE -eq 0
+}
+
 if (-not (Test-Path $File)) { throw "File not found: $File" }
 
-az ml data show --name $Name --version $Version *> $null
-if ($LASTEXITCODE -eq 0) { throw "${Name}:${Version} already exists. Data versions are immutable, use the next version number." }
+if (Test-Az ml data show --name $Name --version $Version) {
+    throw "${Name}:${Version} already exists. Data versions are immutable, use the next version number."
+}
 
 az ml data create --name $Name --version $Version --type uri_file --path $File --description $Description
 if ($LASTEXITCODE -ne 0) { throw "az ml data create failed" }

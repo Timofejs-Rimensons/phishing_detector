@@ -22,6 +22,7 @@ function Invoke-Az {
 }
 
 function Test-Az {
+    $ErrorActionPreference = "Continue"
     & az @args *> $null
     return $LASTEXITCODE -eq 0
 }
