@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: phishing-api-config
+  namespace: phishing
+  labels:
+    app.kubernetes.io/name: phishing-api
+data:
+  THRESHOLD: "0.5"
+  LOG_LEVEL: "INFO"
