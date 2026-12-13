@@ -6,16 +6,16 @@ Code is written and checked by reading. Nothing is run during implementation (th
 
 - [x] 1.1 Add the root `.gitignore` (`data/`, `*.csv`, `*.parquet`, `*.joblib`, `*.pkl`, model files, `model_download/`, `eval_out/`, `api/model/`, `mlruns/`, `.venv/`, `.env`, `.worktrees/`, `__pycache__/`) and verify `git status` does not list `.worktrees/` or data files
 - [x] 1.2 Add root `.dockerignore` (an allowlist for the API image), `pytest.ini` (pythonpath `. api components/dataprep/code components/evaluation/code scripts`) and `requirements-dev.txt` (pinned test and API dependencies); verify the paths in `pytest.ini` match the design layout
-- [ ] 1.3 Commit the root files and the OpenSpec plan on `dev`, run the pre-push check and `git push -u origin dev`; verify `dev` is the default branch on GitHub
+- [x] 1.3 Commit the root files and the OpenSpec plan on `dev`, run the pre-push check and `git push -u origin dev`; verify `dev` is the default branch on GitHub
 
 ## 2. Azure setup files (`feat-azure_setup`)
 
-- [ ] 2.1 Create the `feat-azure_setup` worktree from an up-to-date `dev`
-- [ ] 2.2 Add `computes/compute.yaml` (lab12 compute instance template) and `computes/cluster.yaml` (amlCompute with min 0 and max 1 nodes); verify both follow the azure-ml-yaml skill layout
-- [ ] 2.3 Add `components/dataprep/conda.yaml`, `components/training/conda.yaml`, `environments/preprocessing.yaml` and `environments/training.yaml`; verify that each `conda_file` path resolves, the tags match the pins, and the names are `aml-phishing-*-cli` 0.1.0
-- [ ] 2.4 Add `scripts/setup_azure.ps1` (workspace defaults, compute, environments; skips assets that already exist) and `scripts/register_raw_data.ps1`; verify by reading that every `az ml` call uses the right `--file` path and flags
-- [ ] 2.5 Add `scripts/make_batches.py` (stratified 70/30 split with seed 42 into `batch1.csv`, `batch2.csv` and `v2_full.csv`); verify by tracing a small example that the row counts add up
-- [ ] 2.6 Run the pre-push check, merge `feat-azure_setup` into `dev` using the merge sequence, push, and remove the worktree
+- [x] 2.1 Create the `feat-azure_setup` worktree from an up-to-date `dev`
+- [x] 2.2 Add `computes/compute.yaml` (lab12 compute instance template) and `computes/cluster.yaml` (amlCompute with min 0 and max 1 nodes); verify both follow the azure-ml-yaml skill layout
+- [x] 2.3 Add `components/dataprep/conda.yaml`, `components/training/conda.yaml`, `environments/preprocessing.yaml` and `environments/training.yaml`; verify that each `conda_file` path resolves, the tags match the pins, and the names are `aml-phishing-*-cli` 0.1.0
+- [x] 2.4 Add `scripts/setup_azure.ps1` (workspace defaults, compute, environments; skips assets that already exist) and `scripts/register_raw_data.ps1`; verify by reading that every `az ml` call uses the right `--file` path and flags
+- [x] 2.5 Add `scripts/make_batches.py` (stratified 70/30 split with seed 42 into `batch1.csv`, `batch2.csv` and `v2_full.csv`); verify by tracing a small example that the row counts add up
+- [x] 2.6 Run the pre-push check, merge `feat-azure_setup` into `dev` using the merge sequence, push, and remove the worktree
 
 ## 3. Data preparation components (`feat-data_preparation`)
 
