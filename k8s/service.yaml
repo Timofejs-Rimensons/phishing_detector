@@ -1,0 +1,16 @@
+# Docker Desktop publishes LoadBalancer services on localhost: http://localhost:8080
+apiVersion: v1
+kind: Service
+metadata:
+  name: phishing-api
+  namespace: phishing
+  labels:
+    app.kubernetes.io/name: phishing-api
+spec:
+  type: LoadBalancer
+  selector:
+    app.kubernetes.io/name: phishing-api
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
