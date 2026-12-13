@@ -59,10 +59,10 @@ Code is written and checked by reading. Nothing is run during implementation (th
 
 ## 8. CI/CD automation (`feat-cicd_automation`)
 
-- [ ] 8.1 Create the `feat-cicd_automation` worktree from an up-to-date `dev`
-- [ ] 8.2 Add `scripts/check_new_data.py` (reads the pinned data version from `ai-pipeline.yaml`, compares the newest asset version with the model's data version) and `tests/test_check_new_data.py`
-- [ ] 8.3 Add `.github/workflows/mlops.yml` with jobs `changes`, `test`, `new_data`, `train`, `build` and `deploy`, setup gates (`MLOPS_ENABLED`, `DEPLOY_ENABLED`, `AZURE_RUNNER`, `AML_*` variables) and run summaries; verify by reading that every `needs.*.outputs.*` reference exists and that `feat-*` pushes only reach `test`
-- [ ] 8.4 Add `scripts/setup_github.ps1` (creates the service principal into `AZURE_CREDENTIALS` and sets the repository variables with `gh`)
+- [x] 8.1 Create the `feat-cicd_automation` worktree from an up-to-date `dev`
+- [x] 8.2 Add `scripts/check_new_data.py` (reads the pinned data version from `ai-pipeline.yaml`, compares the newest asset version with the model's data version) and `tests/test_check_new_data.py`
+- [x] 8.3 Add `.github/workflows/mlops.yml` with jobs `changes`, `test`, `new_data`, `train`, `build` and `deploy`, setup gates (`MLOPS_ENABLED`, `DEPLOY_ENABLED`, `AZURE_RUNNER`, `AML_*` variables) and run summaries; verify by reading that every `needs.*.outputs.*` reference exists and that `feat-*` pushes only reach `test`
+- [x] 8.4 Add `scripts/setup_github.ps1` (creates the service principal into `AZURE_CREDENTIALS` and sets the repository variables with `gh`)
 - [ ] 8.5 Run the pre-push check, merge `feat-cicd_automation` into `dev`, push, remove the worktree, and check that the `test` job of the `dev` push passed (`gh run list`)
 
 ## 9. Report and README (`feat-report`, README on `dev`)
