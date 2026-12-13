@@ -1,0 +1,60 @@
+$schema: https://azuremlschemas.azureedge.net/latest/commandComponent.schema.json
+version: 0.1.0
+name: phishing_training_cli
+display_name: phishing_training
+description: Trains a TF-IDF and logistic regression phishing classifier and saves it with its metadata
+
+is_deterministic: true
+type: command
+environment: azureml:aml-phishing-training-cli:0.1.0
+resources:
+  instance_count: 1
+
+code: ./code
+command: 'python train.py
+          --training_folder ${{inputs.training_data}}
+          --output_folder ${{outputs.model_folder}}
+          --max_features ${{inputs.max_features}}
+          --ngram_max ${{inputs.ngram_max}}
+          --min_df ${{inputs.min_df}}
+          --c_value ${{inputs.c_value}}
+          --max_iter ${{inputs.max_iter}}
+          --seed ${{inputs.seed}}
+          --model_name ${{inputs.model_name}}'
+
+inputs:
+  training_data:
+    type: uri_folder
+    optional: false
+  max_features:
+    type: integer
+    optional: false
+    default: 50000
+  ngram_max:
+    type: integer
+    optional: false
+    default: 2
+  min_df:
+    type: integer
+    optional: false
+    default: 2
+  c_value:
+    type: number
+    optional: false
+    default: 4.0
+  max_iter:
+    type: integer
+    optional: false
+    default: 1000
+  seed:
+    type: integer
+    optional: false
+    default: 42
+  model_name:
+    type: string
+    optional: false
+    default: phishing-email-clf
+
+outputs:
+  model_folder:
+    type: uri_folder
