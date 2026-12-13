@@ -1,0 +1,13 @@
+name: phishing-preprocessing-env
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - numpy=2.3.3
+  - scikit-learn=1.7.2
+  - scipy=1.16.2
+  - pip=25.2
+  - pip:
+    - mlflow==3.15.0
+    - azureml-mlflow==1.62.0.post6
+    - pandas==2.3.3
