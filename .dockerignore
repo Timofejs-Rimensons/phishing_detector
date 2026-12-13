@@ -1,0 +1,7 @@
+*
+!api/requirements.txt
+!api/VERSION
+!api/app
+!api/model
+!components/dataprep/code/cleaning.py
+**/__pycache__
