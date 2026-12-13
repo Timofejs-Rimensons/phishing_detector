@@ -1,0 +1,36 @@
+# Data and models live in Azure ML (data assets and model registry), never in git
+data/
+*.csv
+*.parquet
+*.joblib
+*.pkl
+*.pt
+*.pth
+*.safetensors
+*.onnx
+model_download/
+eval_out/
+api/model/
+mlruns/
+mlflow.db
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Secrets
+.env
+*.env
+azure_credentials.json
+
+# Git worktrees for feat-* branches
+.worktrees/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
