@@ -52,10 +52,10 @@ Code is written and checked by reading. Nothing is run during implementation (th
 
 ## 7. Kubernetes deployment (`feat-k8s_deployment`)
 
-- [ ] 7.1 Create the `feat-k8s_deployment` worktree from an up-to-date `dev`
-- [ ] 7.2 Add `k8s/namespace.yaml`, `configmap.yaml`, `deployment.yaml` (placeholder `PHISHING_API_IMAGE`, probes, limits, rolling update, non-root, pull secret), `service.yaml` (LoadBalancer 8080) and `hpa.yaml` (2–5 replicas at 70% CPU); verify that the label selectors match across files
-- [ ] 7.3 Add `scripts/setup_k8s.ps1` (context, metrics-server with `--kubelet-insecure-tls`, namespace, GHCR pull secret) and `scripts/deploy_k8s.ps1` (substitute the image, apply, rollout status or undo, `/version` check)
-- [ ] 7.4 Run the pre-push check, merge `feat-k8s_deployment` into `dev`, push, and remove the worktree
+- [x] 7.1 Create the `feat-k8s_deployment` worktree from an up-to-date `dev`
+- [x] 7.2 Add `k8s/namespace.yaml`, `configmap.yaml`, `deployment.yaml` (placeholder `PHISHING_API_IMAGE`, probes, limits, rolling update, non-root, pull secret), `service.yaml` (LoadBalancer 8080) and `hpa.yaml` (2–5 replicas at 70% CPU); verify that the label selectors match across files
+- [x] 7.3 Add `scripts/setup_k8s.ps1` (context, metrics-server with `--kubelet-insecure-tls`, namespace, GHCR pull secret) and `scripts/deploy_k8s.ps1` (substitute the image, apply, rollout status or undo, `/version` check)
+- [x] 7.4 Run the pre-push check, merge `feat-k8s_deployment` into `dev`, push, and remove the worktree
 
 ## 8. CI/CD automation (`feat-cicd_automation`)
 
