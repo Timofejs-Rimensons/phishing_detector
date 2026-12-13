@@ -1,0 +1,39 @@
+$schema: https://azuremlschemas.azureedge.net/latest/commandComponent.schema.json
+version: 0.1.0
+name: phishing_train_test_split_cli
+display_name: phishing_train_test_split
+description: Splits the cleaned emails into a stratified training and testing set
+
+is_deterministic: true
+type: command
+environment: azureml:aml-phishing-preprocessing-cli:0.1.0
+resources:
+  instance_count: 1
+
+code: ./code
+command: 'python traintestsplit.py
+          --data ${{inputs.data}}
+          --training_data_output ${{outputs.training_data}}
+          --testing_data_output ${{outputs.testing_data}}
+          --split_size ${{inputs.train_test_split_percentage}}
+          --seed ${{inputs.seed}}'
+
+inputs:
+  data:
+    type: uri_folder
+    optional: false
+  train_test_split_percentage:
+    type: integer
+    optional: false
+  seed:
+    type: integer
+    optional: false
+    default: 42
+
+outputs:
+  training_data:
+    type: uri_folder
+    mode: rw_mount
+  testing_data:
+    type: uri_folder
+    mode: rw_mount
