@@ -1,0 +1,52 @@
+$schema: https://azuremlschemas.azureedge.net/latest/commandComponent.schema.json
+version: 0.1.0
+name: phishing_evaluation_cli
+display_name: phishing_evaluation
+description: Evaluates the model on the testing data, logs the metrics and passes the model on only if it passes the quality gate
+
+is_deterministic: true
+type: command
+environment: azureml:aml-phishing-training-cli:0.1.0
+resources:
+  instance_count: 1
+
+code: ./code
+command: 'python evaluate.py
+          --model_folder ${{inputs.model_folder}}
+          --testing_folder ${{inputs.testing_data}}
+          --approved_model ${{outputs.approved_model}}
+          --evaluation_output ${{outputs.evaluation_output}}
+          --min_f1 ${{inputs.min_f1}}
+          --baseline_f1 ${{inputs.baseline_f1}}
+          --tolerance ${{inputs.tolerance}}
+          --threshold ${{inputs.threshold}}'
+
+inputs:
+  model_folder:
+    type: uri_folder
+    optional: false
+  testing_data:
+    type: uri_folder
+    optional: false
+  min_f1:
+    type: number
+    optional: false
+    default: 0.9
+  baseline_f1:
+    type: number
+    optional: false
+    default: 0.0
+  tolerance:
+    type: number
+    optional: false
+    default: 0.01
+  threshold:
+    type: number
+    optional: false
+    default: 0.5
+
+outputs:
+  approved_model:
+    type: uri_folder
+  evaluation_output:
+    type: uri_folder
